@@ -1128,7 +1128,7 @@
         if (j <= i) {
           const pr = MROWS[i][j], wp = seg(18.8 + i * 0.15, 19.6 + i * 0.15, u);
           if (s > 0) { ctx.save(); ctx.globalAlpha = a2 * s * (0.15 + 0.7 * pr); ctx.fillStyle = C.yellow; ctx.fillRect(x + 2, y + 2, cs - 4, cs - 4); ctx.restore(); }
-          if (s < 1) drawTex(ctx, txt(ctx, (Math.log(pr) + 2.5).toFixed(1), 28, cx, by, 'center'), { p: wp, alpha: a2 * (1 - s) });
+          if (s < 1) drawTex(ctx, txt(ctx, (Math.log(pr) + 2.5).toFixed(1).replace('-0.0', '0.0'), 28, cx, by, 'center'), { p: wp, alpha: a2 * (1 - s) });
           if (s > 0) drawTex(ctx, txt(ctx, Math.round(pr * 100) + '%', 28, cx, by, 'center'), { alpha: a2 * s, col: pr > 0.4 ? C.bg : C.white });
         } else {
           const m = sm(19.8 + i * 0.1, 20.4 + i * 0.1, u);
@@ -1382,31 +1382,50 @@
   const CAPS_F = [[0.5, 5.9, 'Training: guess the next word of real text, then nudge the weights toward it.'],
     [6.6, 13.4, 'Repeat over billions of words and the error falls. Then the weights are frozen for use.']];
 
-  // ---------------------------------------------------------------- opening title card
+  // ---------------------------------------------------------------- cover page
+  const LINKEDIN = 'linkedin.com/in/altafrehmani';
   function insTitle(ctx, u, A) {
-    const L = layout(ctx, [T('Decoder', { c: C.blue }), T(' Explainer')], 76, 640, 340, 'center');
+    const L = layout(ctx, [T('Decoder', { c: C.blue }), T(' Explainer')], 92, 640, 288, 'center');
     drawTex(ctx, L, { p: seg(0.2, 1.4, u), alpha: A });
     const w = sm(1.1, 1.8, u) * (L.w / 2 + 40);
-    if (w > 0) strokePts(ctx, [[640 - w, 374], [640 + w, 374]], C.white, 2, 0, 1, A);
-    drawTex(ctx, layout(ctx, [T('by ', { c: C.greyL }), T('Altaf Rehmani', { c: C.yellow })], 40, 640, 436, 'center'), { p: seg(1.5, 2.4, u), alpha: A });
+    if (w > 0) strokePts(ctx, [[640 - w, 326], [640 + w, 326]], C.white, 2, 0, 1, A);
+    drawTex(ctx, txt(ctx, 'How AI picks the next word', 40, 640, 388, 'center'), { p: seg(1.4, 2.2, u), alpha: A, col: C.greyL });
+    drawTex(ctx, layout(ctx, [T('by ', { c: C.greyL }), T('Altaf Rehmani', { c: C.yellow })], 44, 640, 500, 'center'), { p: seg(2.0, 2.8, u), alpha: A });
+    drawTex(ctx, txt(ctx, LINKEDIN, 36, 640, 556, 'center'), { p: seg(2.6, 3.5, u), alpha: A, col: C.blue });
+  }
+
+  // ---------------------------------------------------------------- end credits
+  const CREDITS = [['3Blue1Brown', C.blue, 'the visual style, and maths made visible'], ['Jay Alammar', C.teal, 'The Illustrated Transformer'],
+    ['YouTube and Medium', C.gold, 'the videos and articles I learnt from']];
+  function insCredits(ctx, u, A) {
+    const L = txt(ctx, 'With thanks to', 60, 640, 178, 'center');
+    drawTex(ctx, L, { p: seg(0.7, 1.6, u), alpha: A });
+    const w = sm(1.3, 1.9, u) * (L.w / 2 + 40);
+    if (w > 0) strokePts(ctx, [[640 - w, 208], [640 + w, 208]], C.white, 2, 0, 1, A);
+    CREDITS.forEach(([n, col, why], i) => {
+      const y = 312 + i * 126, t0 = 1.9 + i * 1.3;
+      drawTex(ctx, txt(ctx, n, 50, 640, y, 'center'), { p: seg(t0, t0 + 0.9, u), alpha: A, col });
+      drawTex(ctx, txt(ctx, why, 32, 640, y + 44, 'center'), { p: seg(t0 + 0.4, t0 + 1.3, u), alpha: A, col: C.greyL });
+    });
   }
 
   // ---------------------------------------------------------------- the inserted scenes and the time map
   const INS = [
-    { at: 0, dur: 3.6, draw: insTitle, caps: [], steps: [] },
+    { at: 0, dur: 6, draw: insTitle, caps: [], steps: [] },
     { at: 21.0, dur: 11, draw: insMeaning, caps: [[0.5, 5.4, 'Words with similar meanings get similar numbers, so they land close together.'], [5.6, 10.5, 'Here the numbers are squashed into 2 directions. The real map has 768.']], steps: [[0, '2', 'Meaning map']] },
     { at: 37.9, dur: 37, draw: insAttention, caps: CAPS_B, steps: [[0, '4', 'How attention works'], [16, '4', 'Masked attention'], [27, '4', 'Many heads']] },
     { at: 42.5, dur: 25, draw: insMLP, caps: CAPS_C, steps: [[0, '4', 'MLP up close'], [16, '4', 'Add & norm']] },
     { at: 55.5, dur: 10, draw: insScores, caps: CAPS_D, steps: [[0, '5', 'Where scores come from']] },
     { at: 67.5, dur: 13, draw: insSample, caps: CAPS_E, steps: [[0, '6', 'Picking a word'], [6, '6', 'Temperature']] },
     { at: 80.3, dur: 14, draw: insTrain, caps: CAPS_F, steps: [[0, '8', 'Training']], noReturn: true },
+    { at: D0, dur: 11, draw: insCredits, caps: [], steps: [], noReturn: true, last: true },   // ends the film: no fade back
   ];
   let OFF = 0; INS.forEach((I) => { I.start = I.at + OFF; I.end = I.start + I.dur; OFF += I.dur; });
   const D = D0 + OFF;
   const R = (t) => { let o = 0; for (const I of INS) if (t >= I.at) o += I.dur; return t + o; };   // main-timeline time → film time
   function locate(Tm) {
     let off = 0;
-    for (const I of INS) { if (Tm < I.at + off) return { t: Tm - off }; if (Tm < I.end) return { I, u: Tm - I.start }; off += I.dur; }
+    for (const I of INS) { if (Tm < I.at + off) return { t: Tm - off }; if (Tm < I.end || I.last) return { I, u: Math.min(I.dur, Tm - I.start) }; off += I.dur; }
     return { t: Tm - off };
   }
   // step-label events on the film clock: [time, label or null]
@@ -1438,21 +1457,22 @@
   function explainer(ctx, W, Hh, Tm) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, Hh);
     const loc = locate(Tm);
-    drawHeader(ctx, loc.I ? loc.I.at : loc.t);
+    if (!(loc.I && loc.I.last)) drawHeader(ctx, loc.I ? loc.I.at : loc.t);
     if (!loc.I) body(ctx, loc.t);
     else {
       const { I, u } = loc;
-      const fa = Math.max(1 - sm(0, 0.6, u), sm(I.dur - 0.6, I.dur, u));
+      const fa = Math.max(1 - sm(0, 0.6, u), I.last ? 0 : sm(I.dur - 0.6, I.dur, u));
       if (fa > 0.003) {
         // the frozen main frame, drawn into a layer and faded as a whole (FadeOut / FadeIn)
         const cv = ctx.canvas;
         if (!layerC || layerC.width !== cv.width || layerC.height !== cv.height) { layerC = document.createElement('canvas'); layerC.width = cv.width; layerC.height = cv.height; }
         const lc = layerC.getContext('2d');
         lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, layerC.width, layerC.height); lc.setTransform(ctx.getTransform());
+        if (I.last) drawHeader(lc, I.at);
         body(lc, I.at);
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = fa; ctx.drawImage(layerC, 0, 0); ctx.restore();
       }
-      const A = 1 - sm(I.dur - 0.7, I.dur - 0.1, u);
+      const A = I.last ? 1 : 1 - sm(I.dur - 0.7, I.dur - 0.1, u);
       I.draw(ctx, u, A, fa);
       capsAt(ctx, I.caps, u, A);
     }
@@ -1585,15 +1605,17 @@
   function insertSounds(k) {
     const { pluck, tick, write, swish, chord } = kitHelpers(k);
     const INS = TF.INS.filter((I) => I.at > 0), T0 = TF.INS[0];
-    const [A, B, Cm, Dsc, E, F] = INS.map((I) => I.start);
+    const [A, B, Cm, Dsc, E, F, G] = INS.map((I) => I.start);
 
     // opening title card: a soft chord as the title writes on, the pad under it
     k.music('pad', 0, T0.end, { bpm: 60, gain: 0.45, chords: [['D3', 'A3', 'D4', 'F#4']] });
     chord(0.25, ['D3', 'A3', 'D4', 'F#4'], 0.8, 2.6);
     write(0.2, 1.4, 6, 0.8);
     swish(1.1, 0.7, 0.5, 0, true);
-    write(1.5, 2.4, 4, 0.7);
-    pluck(1.6, 'A4', 0.7);
+    write(1.4, 2.8, 6, 0.6);
+    pluck(2.1, 'A4', 0.7);
+    write(2.6, 3.5, 4, 0.7);
+    pluck(3.3, 'D5', 0.6);
     swish(T0.end - 0.7, 0.7, 0.7);
 
     const out = (I) => swish(I.end - 0.7, 0.7, 0.7);
@@ -1670,6 +1692,12 @@
     k.tone(F + 7.2, { f: [[0, 880], [3.4, 330]], type: 'sine', dur: 3.5, gain: 0.045, a: 0.4, hold: 2.6, filter: 'lowpass', f2: 1600, verb: 0.3 });
     pluck(F + 10.3, 'D4', 0.9); k.tone(F + 10.3, { f: 'D2', dur: 1.0, gain: 0.12, a: 0.01 });
     out(INS[5]);
+
+    // end credits: one pluck per name, then a last open chord
+    swish(G, 0.7, 0.8);
+    write(G + 0.7, G + 1.6, 4, 0.7);
+    ['D4', 'F#4', 'A4'].forEach((n, i) => { pluck(G + 1.95 + i * 1.3, n, 0.7, { pan: -0.3 + i * 0.3 }); write(G + 2.0 + i * 1.3, G + 3.1 + i * 1.3, 4, 0.5); });
+    chord(G + 6.2, ['D3', 'A3', 'D4', 'F#4'], 0.8, 4.2);
   }
   window.scoreSound = scoreSound;
 })();
